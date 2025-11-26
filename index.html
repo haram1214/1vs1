@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>유성 Vs 재구 ( X밥 싸움 )</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            display: inline-block;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+            border-radius: 12px;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        canvas {
+            display: block;
+            background-color: #000;
+        }
+
+        #uiContainer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .health-bar-container {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #timer {
+            background-color: #333;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 24px;
+            font-weight: bold;
+            border: 3px solid #f0a500;
+            box-shadow: 0 0 15px rgba(240, 165, 0, 0.7);
+        }
+
+        #displayText {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 48px;
+            font-weight: bold;
+            text-align: center;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 20px 40px;
+            border-radius: 10px;
+            border: 4px solid #f0a500;
+            z-index: 10;
+            display: none;
+            pointer-events: none;
+        }
+
+        #restartButton {
+            position: absolute;
+            top: calc(50% + 80px);
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #f0a500;
+            color: #1a1a2e;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transition: background-color 0.2s, transform 0.2s;
+            z-index: 10;
+            display: none;
+            pointer-events: all;
+        }
+        #restartButton:hover {
+            background-color: #ffc107;
+            transform: translate(-50%, -50%) scale(1.05);
+        }
+
+
+        .control-zone {
+            position: absolute;
+            bottom: 0;
+            width: 40%;
+            height: 35%;
+            display: flex;
+            align-items: flex-end;
+            padding: 10px;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        #p1Controls {
+            left: 0;
+            justify-content: flex-start;
+        }
+
+        #p2Controls {
+            right: 0;
+            justify-content: flex-end;
+        }
+
+        .dpad-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-right: 20px;
+        }
+        
+        #p2Controls .dpad-container {
+            margin-left: 20px;
+            margin-right: 0;
+        }
+
+        .dpad-row {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .dpad-button, .action-button {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
+            transition: background-color 0.1s, opacity 0.3s;
+            pointer-events: all;
+            background-color: rgba(60, 60, 60, 0.7);
+        }
+
+        .action-button {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+
+
+        .on-cooldown {
+            background-color: rgba(30, 30, 30, 0.7) !important;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        
+
+        @media (max-width: 768px) {
+            .control-zone {
+                width: 50%;
+                height: 45%;
+                padding: 5px;
+            }
+            .dpad-button, .action-button {
+                width: 40px;
+                height: 40px;
+                font-size: 14px;
+            }
+            .action-button {
+                width: 60px;
+                height: 60px;
+                font-size: 16px;
+                margin-bottom: 5px;
+            }
+            .dpad-container {
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer" class="rounded-xl shadow-2xl">
+
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="uiContainer">
+            <div class="health-bar-container max-w-7xl w-full mx-auto">
+
+                <div class="relative w-full h-10 bg-gray-700 rounded-lg overflow-hidden border-4 border-red-500">
+                    <div id="player1Health" class="h-full bg-red-600 transition-all duration-300" style="width: 100%;"></div>
+                    <div class="absolute inset-0 flex items-center justify-start px-2 font-bold text-white text-sm">유성맘스터치</div>
+                </div>
+
+
+                <div id="timer" class="mx-8 flex-shrink-0">60</div>
+
+                <div class="relative w-full h-10 bg-gray-700 rounded-lg overflow-hidden border-4 border-blue-500">
+                    <div id="player2Health" class="h-full bg-blue-600 transition-all duration-300" style="width: 100%;"></div>
+                    <div class="absolute inset-0 flex items-center justify-end px-2 font-bold text-white text-sm">재구바라</div>
+                </div>
+            </div>
+        </div>
+        
+
+        <div id="displayText"></div>
+
+        <button id="restartButton">다시 시작 (R)</button>
+
+
+        <div id="p1Controls" class="control-zone">
+
+            <div class="dpad-container order-2 flex-row mb-5">
+                <button id="p1Left" class="dpad-button" data-key="a">🡄</button>
+                <button id="p1Right" class="dpad-button" data-key="d">🡆</button>
+                <button id="p1Jump" class="dpad-button bg-green-500" data-key="w">점프</button>
+            </div>
+
+            <button id="p1Attack" class="action-button bg-red-600 order-1" data-key=" ">공격</button>
+        </div>
+        
+
+        <div id="p2Controls" class="control-zone">
+
+            <div class="dpad-container order-1 flex-row mb-5">
+                <button id="p2Left" class="dpad-button" data-key="ArrowLeft">🡄</button>
+                <button id="p2Right" class="dpad-button" data-key="ArrowRight">🡆</button>
+                <button id="p2Jump" class="dpad-button bg-green-500" data-key="ArrowUp">점프</button>
+            </div>
+
+            <button id="p2Attack" class="action-button bg-blue-600 order-2" data-key="Enter">공격</button>
+        </div>
+    </div>
+    
+    <script src="script.js" type="module"></script>
+</body>
+</html>
